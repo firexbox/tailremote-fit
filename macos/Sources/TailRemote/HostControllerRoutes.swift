@@ -68,6 +68,7 @@ extension HostController {
             "launchAtLogin": system.launchAtLogin,
             "connections": media.sessionCount, "sessions": sessions,
             "displays": displays.list(),
+            "virtualManualSize": true,
             "codecs": media.supportedCodecs, "localSettings": req.local,
             "update": AppUpdater.shared.remoteStatusPayload(),
             "direct": directStatusPayload(includeToken: req.local),
@@ -383,12 +384,17 @@ extension HostController {
         if let refreshRate, refreshRate <= 0 {
             throw PlatformError("Invalid refreshRate.", status: 400)
         }
+        let manualSize = try JSONObject.optBool(v, "manualSize") == true
         _ = try PlatformDisplays.validatedVirtualLogicalSize(width: width, height: height, hiDPI: hiDPI)
         try await runDisplayMutation {
-            try await displays.setVirtual(width: width, height: height, hiDPI: hiDPI, refreshRate: refreshRate)
+            try await displays.setVirtual(width: width, height: height, hiDPI: hiDPI, refreshRate: refreshRate, manualSize: manualSize)
         }
         displayError = nil
-        guard let id = displays.resolve("virtual"), let row = displays.row(id) else {
+        guard let id = displays.resolve("virtual") else {
+            throw PlatformError("The virtual display is unavailable.", status: 500)
+        }
+        await media.refreshDisplayGeometry(displayID: id)
+        guard let row = displays.row(id) else {
             throw PlatformError("The virtual display is unavailable.", status: 500)
         }
         return row

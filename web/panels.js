@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { displayModeControls, getDisplayModeVersion, resolveOfferMaxSize, sameOfferMaxSize, viewerMatchTarget, windowsDisplayModes } from './display-mode.js';
+import { displayModeControls, getDisplayModeVersion, resolveOfferMaxSize, sameOfferMaxSize, viewerMatchTarget, viewerWindowTarget, viewerWindowTargetSupported, windowsDisplayModes } from './display-mode.js';
 import { localizeError, t } from './i18n.js';
 import { el, formatNetworkPath, renderStreamPanel, segmentedField } from './panel-stream.js';
 
@@ -203,6 +203,15 @@ export function installPanels({
       clearDisplayError();
       listBox.append(el('p', msg, 'sub displayError'));
     };
+    const syncAddButtons = (busy) => {
+      const platform = getHost()?.platform;
+      for (const node of content.querySelectorAll('.addVirtualRow')) {
+        if (busy) node.disabled = true;
+        else if (node.dataset.windowTarget === '1') {
+          node.disabled = !viewerWindowTargetSupported(platform, viewerWindowTarget(platform, { virtual: true }));
+        } else node.disabled = false;
+      }
+    };
 
     const renderDisplayList = (hostData) => {
       const nodes = [];
@@ -281,7 +290,7 @@ export function installPanels({
           if (creatingVirtualDisplay) return;
           clearDisplayError();
           creatingVirtualDisplay = true;
-          add.disabled = true;
+          syncAddButtons(true);
           const creationGeneration = beginSelection();
           closePanel();
           const driverHintTimer =
@@ -301,11 +310,64 @@ export function installPanels({
           } finally {
             creatingVirtualDisplay = false;
             if (driverHintTimer) clearTimeout(driverHintTimer);
-            const activeAdd = content.querySelector('.addVirtualRow');
-            if (activeAdd) activeAdd.disabled = false;
+            syncAddButtons(false);
           }
         };
         nodes.push(add);
+      }
+
+      if (hostData.virtualManualSize === true) {
+        const platform = hostData.platform;
+        const target = viewerWindowTarget(platform, { virtual: true });
+        const supported = viewerWindowTargetSupported(platform, target);
+        const scale = target.hiDPI ? '2×' : '1×';
+        const addWindow = el('button', null, 'addVirtualRow addWindowVirtualRow');
+        addWindow.type = 'button';
+        addWindow.dataset.windowTarget = '1';
+        addWindow.title = supported
+          ? t('panel.addWindowVirtualTitle', { width: target.width, height: target.height, scale })
+          : t('panel.addWindowVirtualTooSmall');
+        addWindow.disabled = creatingVirtualDisplay || !supported;
+        addWindow.append(
+          el('span', t('panel.addWindowVirtualRow'), 'addWindowVirtualLabel'),
+          el('span', supported ? `${target.width} × ${target.height} · ${scale}` : t('panel.addWindowVirtualTooSmallShort'), 'addWindowVirtualMeta'),
+        );
+        addWindow.onclick = async () => {
+          if (creatingVirtualDisplay) return;
+          clearDisplayError();
+          const liveTarget = viewerWindowTarget(platform, { virtual: true });
+          if (!viewerWindowTargetSupported(platform, liveTarget)) {
+            showDisplayError(t('panel.addWindowVirtualTooSmall'));
+            return;
+          }
+          creatingVirtualDisplay = true;
+          syncAddButtons(true);
+          const creationGeneration = beginSelection();
+          closePanel();
+          try {
+            const saved = await api('/api/displays', 'POST', { ...liveTarget, manualSize: true });
+            if (!isSelectionCurrent(creationGeneration)) return;
+            const currentHost = getHost();
+            if (currentHost?.displays) {
+              const exists = currentHost.displays.some((item) => item.id === saved.id);
+              setHost({
+                ...currentHost,
+                displays: exists
+                  ? currentHost.displays.map((item) => (item.id === saved.id ? saved : item))
+                  : [...currentHost.displays, saved],
+              });
+            }
+            await selectDisplay(saved, true, creationGeneration, false);
+          } catch (error) {
+            if (!isSelectionCurrent(creationGeneration)) return;
+            if (showToast) showToast(error.message, 5000);
+            else showDisplayError(error.message);
+          } finally {
+            creatingVirtualDisplay = false;
+            syncAddButtons(false);
+          }
+        };
+        nodes.push(addWindow);
       }
       listBox.replaceChildren(...nodes);
     };

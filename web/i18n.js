@@ -98,6 +98,10 @@ const EN_DICT = {
   "panel.addVirtualRow": "+ Add virtual display",
   "panel.addingVirtualDriver": "Setting up virtual display… approve any Windows driver prompt if shown",
   "panel.addVirtualTitle": "Create a virtual display matched 1:1 to this screen",
+  "panel.addWindowVirtualRow": "Create display for current window size",
+  "panel.addWindowVirtualTitle": "Create or resize the virtual display to fit this browser window ({width} × {height} · {scale}) and connect",
+  "panel.addWindowVirtualTooSmall": "This browser window is too small for a virtual display (minimum 640 × 600). Enlarge the window and reopen this menu.",
+  "panel.addWindowVirtualTooSmallShort": "Window too small",
   "panel.streamMode": "Mode",
   "panel.auto": "Maxxing",
   "panel.dataSaver": "Data Saver",
@@ -178,6 +182,59 @@ const EN_DICT = {
   "update.reconnectingSub": "Reconnecting automatically once the host restarts.",
   "update.completedToast": "Host updated to v{version}",
   "update.failed": "Host update failed.",
+};
+
+// New strings are also kept inline so a locally built host works before the versioned
+// external locale packs are published to the CDN.
+const BUILTIN_LOCALE_EXTRAS = {
+  'zh-Hans': {
+    'panel.addWindowVirtualRow': '新建适合当前窗口大小的显示器',
+    'panel.addWindowVirtualTitle': '按当前浏览器窗口大小（{width} × {height} · {scale}）创建或调整虚拟显示器并连接',
+    'panel.addWindowVirtualTooSmall': '当前浏览器窗口过小，虚拟显示器最小需要 640 × 600。请放大窗口后重新打开此菜单。',
+    'panel.addWindowVirtualTooSmallShort': '窗口过小',
+  },
+  'zh-Hant': {
+    'panel.addWindowVirtualRow': '新建適合目前視窗大小的顯示器',
+    'panel.addWindowVirtualTitle': '依目前瀏覽器視窗大小（{width} × {height} · {scale}）建立或調整虛擬顯示器並連線',
+    'panel.addWindowVirtualTooSmall': '目前瀏覽器視窗太小，虛擬顯示器至少需要 640 × 600。請放大視窗後重新開啟此選單。',
+    'panel.addWindowVirtualTooSmallShort': '視窗太小',
+  },
+  ja: {
+    'panel.addWindowVirtualRow': '現在のウィンドウサイズに合うディスプレイを作成',
+    'panel.addWindowVirtualTitle': 'このブラウザーウィンドウ（{width} × {height} · {scale}）に合わせて仮想ディスプレイを作成または調整し、接続します',
+    'panel.addWindowVirtualTooSmall': 'ブラウザーウィンドウが小さすぎます。仮想ディスプレイには最小 640 × 600 が必要です。ウィンドウを広げてから再度お試しください。',
+    'panel.addWindowVirtualTooSmallShort': 'ウィンドウが小さすぎます',
+  },
+  ko: {
+    'panel.addWindowVirtualRow': '현재 창 크기에 맞는 디스플레이 만들기',
+    'panel.addWindowVirtualTitle': '현재 브라우저 창 크기({width} × {height} · {scale})에 맞게 가상 디스플레이를 만들거나 조정하고 연결합니다',
+    'panel.addWindowVirtualTooSmall': '브라우저 창이 너무 작습니다. 가상 디스플레이에는 최소 640 × 600이 필요합니다. 창을 키운 후 다시 여세요.',
+    'panel.addWindowVirtualTooSmallShort': '창이 너무 작음',
+  },
+  de: {
+    'panel.addWindowVirtualRow': 'Bildschirm für aktuelle Fenstergröße erstellen',
+    'panel.addWindowVirtualTitle': 'Virtuellen Bildschirm an dieses Browserfenster anpassen ({width} × {height} · {scale}) und verbinden',
+    'panel.addWindowVirtualTooSmall': 'Das Browserfenster ist zu klein für einen virtuellen Bildschirm (mindestens 640 × 600). Vergrößere das Fenster und öffne das Menü erneut.',
+    'panel.addWindowVirtualTooSmallShort': 'Fenster zu klein',
+  },
+  fr: {
+    'panel.addWindowVirtualRow': 'Créer un écran adapté à la fenêtre actuelle',
+    'panel.addWindowVirtualTitle': 'Créer ou redimensionner l’écran virtuel pour cette fenêtre du navigateur ({width} × {height} · {scale}) et se connecter',
+    'panel.addWindowVirtualTooSmall': 'La fenêtre du navigateur est trop petite pour un écran virtuel (minimum 640 × 600). Agrandissez-la puis rouvrez ce menu.',
+    'panel.addWindowVirtualTooSmallShort': 'Fenêtre trop petite',
+  },
+  es: {
+    'panel.addWindowVirtualRow': 'Crear pantalla para el tamaño de ventana actual',
+    'panel.addWindowVirtualTitle': 'Crear o ajustar la pantalla virtual al tamaño de esta ventana del navegador ({width} × {height} · {scale}) y conectarse',
+    'panel.addWindowVirtualTooSmall': 'La ventana del navegador es demasiado pequeña para una pantalla virtual (mínimo 640 × 600). Amplíala y vuelve a abrir este menú.',
+    'panel.addWindowVirtualTooSmallShort': 'Ventana demasiado pequeña',
+  },
+  pt: {
+    'panel.addWindowVirtualRow': 'Criar tela para o tamanho da janela atual',
+    'panel.addWindowVirtualTitle': 'Criar ou ajustar a tela virtual para esta janela do navegador ({width} × {height} · {scale}) e conectar',
+    'panel.addWindowVirtualTooSmall': 'A janela do navegador é pequena demais para uma tela virtual (mínimo 640 × 600). Amplie-a e reabra este menu.',
+    'panel.addWindowVirtualTooSmallShort': 'Janela muito pequena',
+  },
 };
 
 const packs = Object.create(null);
@@ -317,7 +374,7 @@ if (currentLang !== 'en') {
 
 export function t(key, vars) {
   const table = packs[currentLang];
-  let text = (table && table[key]) ?? (Object.prototype.hasOwnProperty.call(EN_DICT, key) ? EN_DICT[key] : key);
+  let text = (table && table[key]) ?? BUILTIN_LOCALE_EXTRAS[currentLang]?.[key] ?? (Object.prototype.hasOwnProperty.call(EN_DICT, key) ? EN_DICT[key] : key);
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
       text = text.replaceAll('{' + k + '}', String(v));

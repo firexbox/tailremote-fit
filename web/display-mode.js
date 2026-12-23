@@ -61,6 +61,43 @@ export function viewerScreenSize() {
   return { width, height };
 }
 
+// Size of the remote-desktop viewport inside the current browser window, in CSS pixels.
+// Unlike viewerScreenSize(), this intentionally ignores the physical screen size when windowed.
+export function viewerWindowSize() {
+  const doc = typeof document !== 'undefined' ? document : null;
+  const rect = doc?.getElementById('stage')?.getBoundingClientRect?.();
+  if (rect?.width > 0 && rect?.height > 0) {
+    return { width: Math.round(rect.width), height: Math.round(rect.height) };
+  }
+  const win = typeof window !== 'undefined' ? window : null;
+  return { width: Math.round(win?.innerWidth || 0), height: Math.round(win?.innerHeight || 0) };
+}
+
+// Target for a virtual display that should match the current browser window rather than the
+// whole screen. Non-HiDPI dimensions snap down to even pixels, matching the host encoder's
+// pixel alignment so the virtual display and encoded video stream agree exactly.
+export function viewerWindowTarget(platform, { hiDPI } = {}) {
+  const { width, height } = viewerWindowSize();
+  const dpr = Math.max(1, (typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1);
+  const evenFloor = (value) => Math.max(2, Math.floor(Math.round(value) / 2) * 2);
+  if (platform === 'windows') {
+    return { width: evenFloor(width * dpr), height: evenFloor(height * dpr), hiDPI: false };
+  }
+  const target = { width: Math.round(width), height: Math.round(height), hiDPI: hiDPI ?? dpr >= 1.5 };
+  if (!target.hiDPI) {
+    target.width = evenFloor(target.width);
+    target.height = evenFloor(target.height);
+  }
+  return target;
+}
+
+export function viewerWindowTargetSupported(platform, target) {
+  if (!target || !(target.width > 0) || !(target.height > 0)) return false;
+  if (platform === 'windows') return true;
+  const limit = target.hiDPI ? 4096 : 8192;
+  return target.width >= 640 && target.height >= 600 && target.width <= limit && target.height <= limit;
+}
+
 export function normalizeMacVirtualTarget({ width, height, hiDPI }) {
   const limit = hiDPI ? 4096 : 8192;
   if (!(width >= 1 && height >= 1 && width <= limit && height <= limit)) {

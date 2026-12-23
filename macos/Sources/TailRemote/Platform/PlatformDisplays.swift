@@ -9,20 +9,25 @@ final class PlatformDisplays {
         let height: Int
         let hiDPI: Bool
         let refreshRate: Double
+        let manualSize: Bool
 
         var dictionary: [String: Any] {
             var dict: [String: Any] = ["width": width, "height": height, "hiDPI": hiDPI]
             if refreshRate > 60.0 {
                 dict["refreshRate"] = refreshRate
             }
+            if manualSize {
+                dict["manualSize"] = true
+            }
             return dict
         }
 
-        init(width: Int, height: Int, hiDPI: Bool, refreshRate: Double = 60.0) {
+        init(width: Int, height: Int, hiDPI: Bool, refreshRate: Double = 60.0, manualSize: Bool = false) {
             self.width = width
             self.height = height
             self.hiDPI = hiDPI
             self.refreshRate = PlatformDisplays.resolvedVirtualRefreshRate(refreshRate)
+            self.manualSize = manualSize
         }
 
         init?(dictionary dict: [String: Any]) {
@@ -33,6 +38,7 @@ final class PlatformDisplays {
             height = h
             hiDPI = d
             refreshRate = PlatformDisplays.resolvedVirtualRefreshRate(JSONObject.double(dict, "refreshRate"))
+            manualSize = JSONObject.bool(dict, "manualSize") ?? false
         }
     }
 
@@ -158,18 +164,18 @@ final class PlatformDisplays {
         if let saved = try loadSavedVirtualSpec() {
             let normalized = Self.normalizedVirtualLogicalSize(width: saved.width, height: saved.height, hiDPI: saved.hiDPI)
             let spec = normalized.map {
-                VirtualSpec(width: $0.width, height: $0.height, hiDPI: saved.hiDPI, refreshRate: saved.refreshRate)
+                VirtualSpec(width: $0.width, height: $0.height, hiDPI: saved.hiDPI, refreshRate: saved.refreshRate, manualSize: saved.manualSize)
             } ?? saved
             _ = try await applyVirtual(spec)
         }
     }
 
-    func setVirtual(width: Int, height: Int, hiDPI: Bool, refreshRate: Double? = nil) async throws {
+    func setVirtual(width: Int, height: Int, hiDPI: Bool, refreshRate: Double? = nil, manualSize: Bool = false) async throws {
         let normalized = try Self.validatedVirtualLogicalSize(width: width, height: height, hiDPI: hiDPI)
         let targetRate = Self.resolvedVirtualRefreshRate(refreshRate)
-        let spec = VirtualSpec(width: normalized.width, height: normalized.height, hiDPI: hiDPI, refreshRate: targetRate)
+        let spec = VirtualSpec(width: normalized.width, height: normalized.height, hiDPI: hiDPI, refreshRate: targetRate, manualSize: manualSize)
         let appliedRate = try await applyVirtual(spec)
-        let effectiveSpec = VirtualSpec(width: normalized.width, height: normalized.height, hiDPI: hiDPI, refreshRate: appliedRate)
+        let effectiveSpec = VirtualSpec(width: normalized.width, height: normalized.height, hiDPI: hiDPI, refreshRate: appliedRate, manualSize: manualSize)
         var next = settings
         next.virtualDisplay = effectiveSpec
         next.originalModes?["virtual"] = nil
@@ -260,7 +266,8 @@ final class PlatformDisplays {
             width: spec.width,
             height: spec.height,
             hiDPI: spec.hiDPI,
-            refreshRate: prepared.appliedRefreshRate
+            refreshRate: prepared.appliedRefreshRate,
+            manualSize: spec.manualSize
         )
         try extendDisplay(id, origin: prepared.origin, bounds: prepared.bounds)
         var mode = try await publishedMode(for: effectiveSpec, on: id)
@@ -410,10 +417,19 @@ final class PlatformDisplays {
             let targetRate = refreshRate.map(Self.resolvedVirtualRefreshRate) ?? currentRate
             if (normalized.width, normalized.height) == (current.width, current.height),
                current.pixelWidth == current.width * scale && current.pixelHeight == current.height * scale,
-               abs(currentRate - targetRate) < 0.1 { return }
-            let spec = VirtualSpec(width: normalized.width, height: normalized.height, hiDPI: hiDPI, refreshRate: targetRate)
+               abs(currentRate - targetRate) < 0.1 {
+                // An explicit mode request returns the display to automatic sizing.
+                if settings.virtualDisplay?.manualSize == true {
+                    var next = settings
+                    next.virtualDisplay = VirtualSpec(width: normalized.width, height: normalized.height, hiDPI: hiDPI, refreshRate: targetRate, manualSize: false)
+                    try save(next)
+                }
+                return
+            }
+            let spec = VirtualSpec(width: normalized.width, height: normalized.height, hiDPI: hiDPI, refreshRate: targetRate, manualSize: false)
             _ = try await applyVirtual(spec)
-            let next = recordingOriginal(current, applied: currentMode(for: id), for: key)
+            var next = recordingOriginal(current, applied: currentMode(for: id), for: key)
+            next.virtualDisplay = VirtualSpec(width: normalized.width, height: normalized.height, hiDPI: hiDPI, refreshRate: targetRate, manualSize: false)
             try save(next)
             return
         }
@@ -531,6 +547,9 @@ final class PlatformDisplays {
             "primary": id == CGMainDisplayID(), "isVirtual": virtual,
             "canRestore": settings.originalModes?[key].map { !$0.matches(mode) } ?? false,
         ]
+        if virtual {
+            info["manualSize"] = settings.virtualDisplay?.manualSize ?? false
+        }
         if !virtual, let cgMode {
             info["modes"] = PlatformDisplayMode.compatibleModes(on: id, current: cgMode)
         }
