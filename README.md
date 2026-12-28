@@ -14,7 +14,7 @@
 
 > [!IMPORTANT]
 > **TailRemote Fit（随窗）是社区维护的非官方派生版本，不是 Lewis Orton / TailRemote 官方发行版。**
-> 本项目基于上游 `v2.4.0`（`f35f252`），默认分支为 `feature/window-fit-virtual-display`。上游原有的 Tailscale / LAN、WebRTC、编解码、文件传输等能力均来自原项目；本分支的改动集中在一个目标：**按浏览器窗口大小使用虚拟显示器**。
+> 本项目基于上游 `v2.5.1`（`aeb64bb`），默认分支为 `feature/window-fit-virtual-display`。上游原有的 Tailscale / LAN、WebRTC、编解码、文件传输等能力均来自原项目；本分支的改动集中在一个目标：**按浏览器窗口大小使用虚拟显示器**。
 
 ## 为什么需要这个分支
 
@@ -75,7 +75,7 @@ TailRemote Fit 在显示器控制菜单里增加了一个面向当前浏览器�
 
 ## 修改内容
 
-相对上游 `v2.4.0`（`f35f252`）共修改 9 个文件，新增 362 行、删除 17 行。
+以下为随窗功能的核心修改；2026-12-28 已合并上游 v2.5.1，并适配新版查看器与语言切换逻辑。上游完整变更见 [CHANGELOG](CHANGELOG.md) 和 [上游 README](https://github.com/LewisOrton/tailremote/blob/main/README.md)。
 
 | 文件 | 改动 |
 | :--- | :--- |
@@ -108,8 +108,8 @@ Content-Type: application/json
 
 | 文件 | 说明 |
 | :--- | :--- |
-| `TailRemote-Fit-2.4.0-arm64.zip` | 可直接解压的 `TailRemote.app`，适用于 Apple Silicon Mac |
-| `TailRemote-Fit-2.4.0-arm64.dmg` | 磁盘映像，可拖入“应用程序” |
+| `TailRemote-Fit-2.5.1-arm64.zip` | 可直接解压的 `TailRemote.app`，适用于 Apple Silicon Mac |
+| `TailRemote-Fit-2.5.1-arm64.dmg` | 磁盘映像，可拖入“应用程序” |
 | `SHA256SUMS.txt` | 上述产物的 SHA-256 校验值 |
 
 解压后把 `TailRemote.app` 放到 `~/Applications`（推荐，与可能仍需要的上游原版隔离）或 `/Applications`，然后启动。本分支与上游共用 bundle identifier `com.reddawn.tailremote`，macOS 会按应用路径和签名分别管理录屏/辅助功能权限，请不要把两个不同签名的副本当成同一个应用。
@@ -121,11 +121,7 @@ Content-Type: application/json
 
 ### 关于签名与 Gatekeeper
 
-本发布包是**本机编译的社区版**：只做了 ad-hoc 签名，没有 Apple Developer ID，也没有经过 Apple 公证。它不会继承官方 TailRemote 的 TCC 授权。首次打开若被 macOS 拦截，请在「系统设置 → 隐私与安全性」里选择“仍要打开”，或确认来源可信后移除该文件的隔离属性：
-
-```bash
-xattr -dr com.apple.quarantine /path/to/TailRemote.app
-```
+本发布包是**本机编译的社区版**：只做了 ad-hoc 签名，没有 Apple Developer ID，也没有经过 Apple 公证。它不会继承官方 TailRemote 的 TCC 授权。首次打开若被 macOS 拦截，请先核验发行来源与 SHA-256 校验值，并按 macOS 的正常安全流程处理。
 
 只用你自己构建或从本仓库 Releases 下载的包。若需要分发给他人的正式公证版本，应配置自己的 Developer ID 与公证流程，而不是沿用上游签名身份。
 
@@ -137,18 +133,14 @@ cd tailremote-fit
 git switch feature/window-fit-virtual-display
 
 ./macos/build.sh --release
-# 产物：macos/.build/TailRemote.app（macOS 13+，Apple Silicon）
+# 产物：macos/.build/TailRemote.app（macOS 14+，Apple Silicon）
 ```
 
-说明：`Packaging/Info.plist` 在上游仓库中是模板；发布流水线会注入版本号。Release 资产中的 bundle 版本已标记为基础版本 `2.4.0`，发布标签 `v2.4.0-fit.1` 表示随窗分支的构建号。应用保留上游 bundle identifier、CLI 名称和内部标识，以维持兼容性。
+说明：`Packaging/Info.plist` 在上游仓库中是模板；发布流水线会注入版本号。Release 资产中的 bundle 版本已标记为基础版本 `2.5.1`，发布标签 `v2.5.1-fit.1` 表示随窗分支的构建号。应用保留上游 bundle identifier、CLI 名称和内部标识，以维持兼容性。
 
 ## 验证状态
 
-- `node --test tests/*.test.mjs`：**43 项全部通过**，其中 6 项为本次窗口目标计算新增。
-- `python3 scripts/minify-web.py --check`：自检通过，21 个前端 JS 文件的一致性检查通过。
-- `./macos/build.sh --release`：Release 构建成功；产物为 arm64、已做 ad-hoc 签名并通过 `codesign --verify --deep --strict`。
-- 功能已在本机 macOS 主机上通过远程网页实际使用验证：能从控制菜单创建/调整窗口尺寸的虚拟屏、保持手动尺寸并正常输出远程画面。
-- 局限：当前环境只有 Xcode Command Line Tools，没有完整 Xcode/XCTest，因此 Swift 侧新增的 XCTest 用例未在此环境执行；它们会随上游测试目标在具备完整 Xcode 的环境中运行。
+本版本的具体构建和测试结果见 [Release](https://github.com/firexbox/tailremote-fit/releases/tag/v2.5.1-fit.1)。上一版本 v2.4.0-fit.1 已完成实际远程会话验证。新版本不将旧版本实测结果视为本次实测。
 
 ## 已知边界
 
