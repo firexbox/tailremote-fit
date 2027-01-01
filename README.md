@@ -104,12 +104,12 @@ Content-Type: application/json
 
 ## 下载与安装
 
-以下为 2.5.1 版预构建包，2.6.1 可按下文从源码构建。下载地址为 **[GitHub Releases](https://github.com/firexbox/tailremote-fit/releases/latest)**：
+[下载 TailRemote Fit v2.6.1-fit.1](https://github.com/firexbox/tailremote-fit/releases/tag/v2.6.1-fit.1)
 
 | 文件 | 说明 |
 | :--- | :--- |
-| `TailRemote-Fit-2.5.1-arm64.zip` | 可直接解压的 `TailRemote.app`，适用于 Apple Silicon Mac |
-| `TailRemote-Fit-2.5.1-arm64.dmg` | 磁盘映像，可拖入“应用程序” |
+| `TailRemote-Fit-2.6.1-arm64.zip` | 可直接解压的 `TailRemote.app`，适用于 Apple Silicon Mac |
+| `TailRemote-Fit-2.6.1-arm64.dmg` | 磁盘映像，可拖入“应用程序” |
 | `SHA256SUMS.txt` | 上述产物的 SHA-256 校验值 |
 
 解压后把 `TailRemote.app` 放到 `~/Applications`（推荐，与可能仍需要的上游原版隔离）或 `/Applications`，然后启动。本分支与上游共用 bundle identifier `com.reddawn.tailremote`，macOS 会按应用路径和签名分别管理录屏/辅助功能权限，请不要把两个不同签名的副本当成同一个应用。
@@ -140,7 +140,7 @@ git switch feature/window-fit-virtual-display
 
 ## 验证状态
 
-此前 v2.5.1-fit.1的具体构建和测试结果见 [Release](https://github.com/firexbox/tailremote-fit/releases/tag/v2.5.1-fit.1)。上一版本 v2.4.0-fit.1 已完成实际远程会话验证。新版本不将旧版本实测结果视为本次实测。
+2.6.1 版已通过 57 项 Node 测试、Web 资源检查和模拟主机的浏览器随窗测试。本机构建环境缺少 XCTest，未运行 Swift 单元测试。本版尚未完成实际远程会话验证。
 
 ## 已知边界
 
