@@ -14,7 +14,7 @@
 
 > [!IMPORTANT]
 > **TailRemote Fit（随窗）是社区维护的非官方派生版本，不是 Lewis Orton / TailRemote 官方发行版。**
-> 本项目基于上游 `v2.6.1`（`322f71e`），默认分支为 `feature/window-fit-virtual-display`。上游原有的 Tailscale / LAN、WebRTC、编解码、文件传输等能力均来自原项目；本分支的改动集中在一个目标：**按浏览器窗口大小使用虚拟显示器**。
+> 本项目基于上游 `v2.6.2`（`ba48430`），默认分支为 `feature/window-fit-virtual-display`。上游原有的 Tailscale / LAN、WebRTC、编解码、文件传输等能力均来自原项目；本分支的改动集中在一个目标：**按浏览器窗口大小使用虚拟显示器**。
 
 ## 为什么需要这个分支
 
@@ -75,7 +75,7 @@ TailRemote Fit 在显示器控制菜单里增加了一个面向当前浏览器�
 
 ## 修改内容
 
-以下为随窗功能的核心修改；已合并上游 v2.6.1，并适配新版查看器与语言切换逻辑。上游完整变更见 [CHANGELOG](CHANGELOG.md) 和 [上游 README](https://github.com/LewisOrton/tailremote/blob/main/README.md)。
+以下为随窗功能的核心修改；已合并上游 v2.6.2，并适配新版查看器与语言切换逻辑。上游完整变更见 [CHANGELOG](CHANGELOG.md) 和 [上游 README](https://github.com/LewisOrton/tailremote/blob/main/README.md)。
 
 | 文件 | 改动 |
 | :--- | :--- |
@@ -136,11 +136,11 @@ git switch feature/window-fit-virtual-display
 # 产物：macos/.build/TailRemote.app（macOS 13+，Apple Silicon）
 ```
 
-当前源码构建的应用版本为 `2.6.1`。应用保留上游 bundle identifier、CLI 名称和内部标识，以维持兼容性。
+当前源码构建的应用版本为 `2.6.2`。应用保留上游 bundle identifier、CLI 名称和内部标识，以维持兼容性。
 
 ## 验证状态
 
-2.6.1 版已通过 57 项 Node 测试、Web 资源检查和模拟主机的浏览器随窗测试。本机构建环境缺少 XCTest，未运行 Swift 单元测试。本版尚未完成实际远程会话验证。
+2.6.2 版已通过 57 项 Node 测试、3 项 Swift 显示器测试、Web 资源检查和模拟主机的浏览器随窗测试。本版尚未完成实际远程会话验证。
 
 ## 已知边界
 
